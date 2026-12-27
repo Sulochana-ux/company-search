@@ -66,7 +66,7 @@ function row(result, hits) {
   const twins = index.namesakes(c).length;
   const why = reason(result);
   const isOpen = open.has(c.company_number);
-  const toggle = button(isOpen ? 'Hide details' : twins ? `${twins} other${twins > 1 ? 's' : ''} with this exact name` : 'More details', () => {
+  const toggle = button(isOpen ? 'Hide details' : twins ? `${twins} more with this name` : 'More details', () => {
     open.has(c.company_number) ? open.delete(c.company_number) : open.add(c.company_number);
     const fresh = row(result, hits);
     item.replaceWith(fresh);
@@ -87,7 +87,7 @@ function row(result, hits) {
       fact('Company number', c.company_number),
       fact('State', c.state),
       fact('Incorporated', date(c.incorporated)),
-      fact('Paid-up capital', rupees(c.paid_up_capital_inr))),
+      fact('Capital', rupees(c.paid_up_capital_inr))),
     el('div', { className: 'actions' }, toggle, copy),
     isOpen && details(c));
   return item;
