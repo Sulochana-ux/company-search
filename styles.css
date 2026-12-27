@@ -50,6 +50,8 @@ dd { margin: 0; font-variant-numeric: tabular-nums; }
 .details { background: var(--ground); border-radius: 8px; padding: 1rem; margin-top: .35rem; }
 .details h3 { margin: 0 0 .5rem; font-size: .95rem; }
 .details h3 ~ h3 { margin-top: 1.25rem; }
+.details > p { margin: 0; }
+.notice .link { text-align: left; padding: .35rem 0; }
 .parts { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin: 0; }
 .parts dt { order: 2; }
 .parts div { display: flex; flex-direction: column; }
@@ -61,6 +63,7 @@ dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 .notice { border-left: 4px solid var(--stamp); background: var(--ground); padding: .85rem 1rem; margin-block: .75rem; }
 .notice p { margin: 0; } .notice ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+.notice ul.plain { list-style: none; padding: 0; }
 .examples { list-style: none; margin: .5rem 0 0; padding: 0; }
 .examples li { border-bottom: 1px solid var(--line); }
 .examples button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: .8rem 0; }

@@ -51,13 +51,38 @@ function numberParts(cin) {
   }));
 }
 
+const MEANING = {
+  'Active': 'On the government register. This does not show how well the business is doing.',
+  'Strike Off': 'Removed from the government register, so it no longer exists as a company unless restored.',
+  'Under Liquidation': 'Being closed down. Its assets are being sold to pay what it owes.',
+  'Amalgamated': 'Merged into another company, so it no longer exists on its own.',
+};
+
+// Searching a number shows that one company, whatever filters were set.
+function openCompany(company) {
+  $('q').value = company.company_number; $('state').value = ''; $('status').value = '';
+  update(); window.scrollTo(0, 0);
+}
+
+// Companies with the typed name today rank first, so point out anyone who used to have it.
+function formerNameNote(results) {
+  const former = results.filter(r => r.kind.startsWith('old') && r.whole);
+  if (!former.length || former.includes(results[0])) return null;
+  return notice(
+    el('p', {}, 'This is also a former name of:'),
+    el('ul', { className: 'plain' }, ...former.slice(0, 3).map(({ company }) => el('li', {},
+      button(`${company.name}, ${company.state}`, () => openCompany(company))))),
+    former.length > 3 && el('p', {}, `and ${former.length - 3} more further down.`));
+}
+
 function details(company) {
   const twins = index.namesakes(company);
   return el('div', { className: 'details', id: 'd-' + company.company_number },
+    el('h3', {}, `What “${company.status}” means`), el('p', {}, MEANING[company.status]),
     el('h3', {}, 'Inside the company number'), numberParts(company.company_number),
-    twins.length && el('h3', {}, `Other companies with exactly this name (${twins.length})`),
-    twins.length && el('ul', { className: 'twins' }, ...twins.map(t => el('li', {},
-      button(t.company_number, () => { $('q').value = t.company_number; $('state').value = ''; $('status').value = ''; update(); window.scrollTo(0, 0); }),
+    twins.length > 0 && el('h3', {}, `Other companies with exactly this name (${twins.length})`),
+    twins.length > 0 && el('ul', { className: 'twins' }, ...twins.map(t => el('li', {},
+      button(t.company_number, () => openCompany(t)),
       el('p', {}, `${t.state}. Incorporated ${date(t.incorporated)}. ${t.status}. Capital ${rupees(t.paid_up_capital_inr)}.`)))));
 }
 
@@ -157,6 +182,8 @@ function update() {
   if (idle) notes.push(examples());
   else if (!n) notes.push(!query && !found.unfiltered ? notice(el('p', {}, 'Choose a different state or status.'), button('Reset filters', resetFilters)) : emptyHelp(found, query, state, status));
   else if (found.partial) notes.push(notice(el('p', {}, 'No company has all of those words. These have some of them.')));
+  const former = formerNameNote(found.results);
+  if (former) notes.push(former);
   $('notice').replaceChildren(...notes);
   paint();
 

@@ -151,6 +151,7 @@ function searchName(index, typed, legal, query) {
         + (asTyped(item.company[field === 'old' ? 'old_name' : 'name']) === asTyped(query) ? 0.01 : 0);
       if (!best || m.coverage > best.coverage || (m.coverage === best.coverage && rank > best.rank)) {
         best = { company: item.company, rank, coverage: m.coverage, fixes: m.fixes,
+          whole: m.coverage === 1 && m.extra === 0, // every distinctive word of the name was typed
           kind: (field === 'old' ? 'old-' : '') + (m.exact ? 'name' : 'spelling') };
       }
     }

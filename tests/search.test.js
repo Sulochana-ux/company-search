@@ -39,6 +39,11 @@ test('a single letter asks for more', () => assert.equal(search(index, 'm').mode
 test('every full registered name comes first, even beside a bracket twin', () => {
   for (const c of rows) assert.equal(top(c.name).company.name, c.name);
 });
+test('a full old name is marked, a single shared word is not', () => {
+  const old = q => search(index, q).results.filter(r => r.kind.startsWith('old') && r.whole);
+  assert.ok(old('udayan healthcare').some(r => r.company.name === 'Vasundhra Packaging Limited'));
+  assert.equal(old('udayan').length, 0);
+});
 test('old name, with Pvt Ltd shorthand', () => {
   const r = top('everline foods pvt ltd');
   assert.equal(r.company.name, 'Quillon Agro India Private Limited');
