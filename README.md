@@ -18,11 +18,12 @@ There is no build step and there are no runtime dependencies.
 
 Example: `vasundhara packging`
 1. It doesn't look like a company number, so it is treated as a name.
-2. It is split into words; "private" and "limited" are set aside.
-3. Each word is compared with each word of every current and old name, allowing
+2. A state or year typed with the name is set aside and used to rank matches.
+3. It is split into words; "private" and "limited" are set aside.
+4. Each word is compared with each word of every current and old name, allowing
    one or two letter mistakes depending on length.
-4. Companies matching all words are ranked; current names rank above old ones.
-5. Each result says why it matched.
+5. Companies matching all words are ranked; current names rank above old ones.
+6. Each result says why it matched.
 
 ## Decisions
 | Choice | Why | Given up |

@@ -44,6 +44,18 @@ test('a full old name is marked, a single shared word is not', () => {
   assert.ok(old('udayan healthcare').some(r => r.company.name === 'Vasundhra Packaging Limited'));
   assert.equal(old('udayan').length, 0);
 });
+test('state and year put the intended twin first and keep the rest', () => {
+  const r = search(index, 'chandika textiles karnataka 2018').results;
+  assert.equal(r[0].company.company_number, 'U48131KA2018PTC181652');
+  assert.equal(r.length, search(index, 'chandika textiles').results.length);
+  assert.equal(top('chandika textiles in west bengal').company.state, 'West Bengal');
+});
+test('every company is first or tied when name, state and year are given', () => {
+  for (const c of rows) {
+    const t = top(`${c.name} ${c.state} ${c.incorporated.slice(0, 4)}`).company;
+    assert.deepEqual([t.name, t.state, t.incorporated.slice(0, 4)], [c.name, c.state, c.incorporated.slice(0, 4)]);
+  }
+});
 test('old name, with Pvt Ltd shorthand', () => {
   const r = top('everline foods pvt ltd');
   assert.equal(r.company.name, 'Quillon Agro India Private Limited');

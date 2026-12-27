@@ -123,6 +123,19 @@ export function asNumber(query) {
   return /^[A-Z0-9]+$/.test(compact) && digits >= 4 && digits >= compact.length / 2 ? compact : null;
 }
 
+// "chandika textiles karnataka 2018": pull out the state and year so they aren't read as name words.
+function splitClues(query, states) {
+  let name = query, state = '', year = '';
+  const found = states.find(s => new RegExp(`\\b${s.replace(' ', '\\s*')}\\b`, 'i').test(name));
+  if (found) { state = found; name = name.replace(new RegExp(`\\b${found.replace(' ', '\\s*')}\\b`, 'i'), ' '); }
+  const y = name.match(/\b(19|20)\d\d\b/);
+  if (y) { year = y[0]; name = name.replace(y[0], ' '); }
+  if (state || year) name = name.replace(/\b(in|from|since)\b/gi, ' ').replace(/[,()]\s*$/, '');
+  name = name.replace(/\s+/g, ' ').trim();
+  // With no name left over, there is nothing for a clue to narrow.
+  return words(name).some(w => !LEGAL.has(w)) ? { name, state, year } : { name: query, state: '', year: '' };
+}
+
 function searchNumber(index, number) {
   const hit = (item, rank, kind) => ({ company: item.company, rank, kind, fixes: [] });
   const partial = index.items.filter(i => i.company.company_number.includes(number))
@@ -172,18 +185,26 @@ const byRank = (a, b) => b.rank - a.rank
 
 export function search(index, rawQuery, { state = '', status = '' } = {}) {
   const query = rawQuery.trim().slice(0, MAX_QUERY);
-  let results = [], mode = 'browse', partial = false;
+  let results = [], mode = 'browse', partial = false, clues = { state: '', year: '' };
   if (query) {
     const number = asNumber(query);
     if (number) { mode = 'number'; results = searchNumber(index, number); }
     else {
-      const all = words(query.replace(/^\s*m\s*\/\s*s\b\.?/i, ''));
+      clues = splitClues(query, [...new Set(index.items.map(i => i.company.state))]);
+      const all = words(clues.name.replace(/^\s*m\s*\/\s*s\b\.?/i, ''));
       const typed = all.filter(w => !LEGAL.has(w) && !FILLER.has(w)).slice(0, 12);
       if (!typed.length) mode = all.length ? 'too-general' : 'unreadable';
       else if (typed.every(w => w.length < 2)) mode = 'too-short';
       else {
         mode = 'name';
-        ({ results, partial } = searchName(index, typed, all.filter(w => LEGAL.has(w)), query));
+        ({ results, partial } = searchName(index, typed, all.filter(w => LEGAL.has(w)), clues.name));
+        // A clue lifts a company above equal name matches. It never hides the others,
+        // because people often misremember a year.
+        for (const r of results) {
+          r.clues = [clues.state && r.company.state === clues.state && clues.state,
+            clues.year && r.company.incorporated.startsWith(clues.year) && clues.year].filter(Boolean);
+          r.rank += 0.05 * r.clues.length;
+        }
       }
     }
   } else if (state || status) {
@@ -196,7 +217,7 @@ export function search(index, rawQuery, { state = '', status = '' } = {}) {
   // Counts for each filter respect the other filter, so they predict what a click will show.
   const pool = query ? results : index.items;
   return {
-    mode, partial,
+    mode, partial, clues,
     results: results.filter(r => inState(r) && inStatus(r)),
     unfiltered: results.length,
     stateCounts: count(pool.filter(inStatus), 'state'),

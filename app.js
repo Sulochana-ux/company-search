@@ -29,7 +29,11 @@ function highlight(text, hits) {
 }
 
 function reason(result) {
-  const { kind, fixes } = result;
+  const clue = result.clues?.length ? `Matches ${result.clues.join(' and ')}.` : '';
+  return [matchReason(result), clue].filter(Boolean).join(' ');
+}
+
+function matchReason({ kind, fixes }) {
   const spelling = fixes.length ? ` Read “${fixes.map(f => f[0]).join(' ')}” as “${fixes.map(f => f[1]).join(' ')}”.` : '';
   if (kind === 'number') return 'Exact company number.';
   if (kind === 'partial-number') return 'Company number contains what you typed.';
@@ -182,6 +186,13 @@ function update() {
   if (idle) notes.push(examples());
   else if (!n) notes.push(!query && !found.unfiltered ? notice(el('p', {}, 'Choose a different state or status.'), button('Reset filters', resetFilters)) : emptyHelp(found, query, state, status));
   else if (found.partial) notes.push(notice(el('p', {}, 'No company has all of those words. These have some of them.')));
+  const { state: clueState, year } = found.clues;
+  const wanted = [clueState, year].filter(Boolean).join(' and ');
+  if (n && wanted && !found.results.some(r => r.clues?.length))
+    notes.push(notice(el('p', {}, `None of these matches ${wanted}. Showing matches by name only.`)));
+  const [first, second] = found.results;
+  if (found.mode === 'name' && !wanted && second && words(first.company.name).join(' ') === words(second.company.name).join(' '))
+    notes.push(notice(el('p', {}, 'Several companies share this name. Add the state or the year it started, for example “Karnataka 2018”, or use the company number.')));
   const former = formerNameNote(found.results);
   if (former) notes.push(former);
   $('notice').replaceChildren(...notes);
