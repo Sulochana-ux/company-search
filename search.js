@@ -134,7 +134,9 @@ function searchNumber(index, number) {
     .filter(([, d]) => d <= 2).map(([i, d]) => hit(i, 1 - d / 10, 'near-number'));
 }
 
-function searchName(index, typed, legal) {
+const asTyped = text => text.toLowerCase().replace(/\s+/g, ' ').trim();
+
+function searchName(index, typed, legal, query) {
   const results = [];
   for (const item of index.items) {
     let best = null;
@@ -144,7 +146,9 @@ function searchName(index, typed, legal) {
       const m = matchName(typed, name.core);
       if (!m.coverage) continue;
       const sameForm = legal.length && legal.every(w => name.legal.includes(w)) && legal.length === name.legal.length;
-      const rank = m.score - penalty - Math.min(m.extra, 5) * 0.008 - m.skipped * 0.002 + (sameForm ? 0.004 : 0);
+      const rank = m.score - penalty - Math.min(m.extra, 5) * 0.008 - m.skipped * 0.002 + (sameForm ? 0.004 : 0)
+        // Typing a registered name exactly, brackets included, puts it above its look-alikes.
+        + (asTyped(item.company[field === 'old' ? 'old_name' : 'name']) === asTyped(query) ? 0.01 : 0);
       if (!best || m.coverage > best.coverage || (m.coverage === best.coverage && rank > best.rank)) {
         best = { company: item.company, rank, coverage: m.coverage, fixes: m.fixes,
           kind: (field === 'old' ? 'old-' : '') + (m.exact ? 'name' : 'spelling') };
@@ -178,7 +182,7 @@ export function search(index, rawQuery, { state = '', status = '' } = {}) {
       else if (typed.every(w => w.length < 2)) mode = 'too-short';
       else {
         mode = 'name';
-        ({ results, partial } = searchName(index, typed, all.filter(w => LEGAL.has(w))));
+        ({ results, partial } = searchName(index, typed, all.filter(w => LEGAL.has(w)), query));
       }
     }
   } else if (state || status) {

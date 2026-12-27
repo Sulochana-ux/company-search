@@ -36,6 +36,9 @@ test('"M/s" and "Company" are ignored', () => {
   for (const q of ['M/s Manthan Logistics Pvt Ltd', 'the Manthan Logistics Company']) assert.equal(search(index, q).partial, false, q);
 });
 test('a single letter asks for more', () => assert.equal(search(index, 'm').mode, 'too-short'));
+test('every full registered name comes first, even beside a bracket twin', () => {
+  for (const c of rows) assert.equal(top(c.name).company.name, c.name);
+});
 test('old name, with Pvt Ltd shorthand', () => {
   const r = top('everline foods pvt ltd');
   assert.equal(r.company.name, 'Quillon Agro India Private Limited');
