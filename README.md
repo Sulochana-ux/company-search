@@ -3,6 +3,8 @@
 Find a company by name, old name or company number, even with a spelling mistake.
 Built over a list of 600 made-up companies.
 
+**Live page:** https://sulochana-ux.github.io/company-search/
+
 ## Run it
     npm start      # then open http://localhost:8000
     npm test       # search tests, needs Node 20 or later
